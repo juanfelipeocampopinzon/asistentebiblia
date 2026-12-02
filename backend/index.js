@@ -335,8 +335,10 @@ function normalizeAiTask(task = 'chat', depth = 'brief') {
 
 function getThinkingConfig(model, profileName) {
   if (model.startsWith('gemini-3.')) {
+    // gemini-3.8-flash rechaza MINIMAL con un 400; su nivel más bajo es LOW.
+    const lowest = model.startsWith('gemini-3.8') ? 'LOW' : 'MINIMAL';
     return {
-      thinkingLevel: profileName === 'deep' ? 'LOW' : 'MINIMAL'
+      thinkingLevel: profileName === 'deep' ? 'LOW' : lowest
     };
   }
 
