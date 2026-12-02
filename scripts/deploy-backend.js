@@ -23,7 +23,7 @@ async function main() {
   tarSource({
     output: tarPath,
     cwd: path.resolve(__dirname, '..', 'backend'),
-    excludes: ['node_modules', 'microservicio-471115-754b0a449188.json', '*.log']
+    excludes: ['node_modules', 'microservicio-*.json', 'client_secret_*.json', '.env', '*.log']
   });
 
   console.log('Preparando Cloud Storage...');
