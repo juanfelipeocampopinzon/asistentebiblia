@@ -23,7 +23,7 @@ async function main() {
   tarSource({
     output: tarPath,
     cwd: path.resolve(__dirname, '..', 'backend'),
-    excludes: ['node_modules', 'microservicio-471115-754b0a449188.json', '*.log']
+    excludes: ['node_modules', 'microservicio-*.json', 'client_secret_*.json', '.env', '*.log']
   });
 
   console.log('Preparando Cloud Storage...');
@@ -47,8 +47,9 @@ async function main() {
       GEMINI_CHAT_MODEL: process.env.GEMINI_CHAT_MODEL || 'gemini-3.5-flash-lite',
       GEMINI_BRIEF_MODEL: process.env.GEMINI_BRIEF_MODEL || 'gemini-3.8-flash',
       GEMINI_DEEP_MODEL: process.env.GEMINI_DEEP_MODEL || 'gemini-3.8-flash',
-      GEMINI_DEEP_FALLBACK_MODEL: process.env.GEMINI_DEEP_FALLBACK_MODEL || 'gemini-3.5-flash-lite',
-      GEMINI_FALLBACK_MODEL: process.env.GEMINI_FALLBACK_MODEL || 'gemini-3.8-flash',
+      GEMINI_DEEP_FALLBACK_MODEL: process.env.GEMINI_DEEP_FALLBACK_MODEL || 'gemini-3.5-flash',
+      GEMINI_SECOND_FALLBACK_MODEL: process.env.GEMINI_SECOND_FALLBACK_MODEL || 'gemini-3.5-flash-lite',
+      GEMINI_FALLBACK_MODEL: process.env.GEMINI_FALLBACK_MODEL || 'gemini-3.5-flash',
       AI_CONCURRENCY: process.env.AI_CONCURRENCY || '2',
       AI_RETRY_ATTEMPTS: process.env.AI_RETRY_ATTEMPTS || '3',
       GOOGLE_OAUTH_CLIENT_ID: process.env.GOOGLE_OAUTH_CLIENT_ID || process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || ''

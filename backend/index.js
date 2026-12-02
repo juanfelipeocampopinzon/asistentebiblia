@@ -12,22 +12,24 @@ app.use(express.json({ limit: '1mb' }));
 
 const project = process.env.PROJECT_ID || process.env.GOOGLE_CLOUD_PROJECT || 'microservicio-471115';
 const location = process.env.GOOGLE_CLOUD_LOCATION || 'global';
-const modelName = process.env.GEMINI_MODEL || 'gemini-2.5-pro';
+// Gemini 2.5 se retiró de Vertex AI el 2026-10-20. Cada perfil usa un respaldo
+// distinto de su modelo principal para que el fallback sirva de algo.
+const modelName = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
 const modelProfiles = {
   chat: {
-    primary: process.env.GEMINI_CHAT_MODEL || 'gemini-2.5-flash-lite',
-    fallback: process.env.GEMINI_FALLBACK_MODEL || 'gemini-2.5-flash-lite',
+    primary: process.env.GEMINI_CHAT_MODEL || 'gemini-3.5-flash-lite',
+    fallback: process.env.GEMINI_FALLBACK_MODEL || 'gemini-3.5-flash',
     maxOutputTokens: Number(process.env.GEMINI_CHAT_MAX_OUTPUT_TOKENS || 512)
   },
   brief: {
-    primary: process.env.GEMINI_BRIEF_MODEL || 'gemini-2.5-flash',
-    fallback: process.env.GEMINI_FALLBACK_MODEL || 'gemini-2.5-flash-lite',
+    primary: process.env.GEMINI_BRIEF_MODEL || 'gemini-3.8-flash',
+    fallback: process.env.GEMINI_FALLBACK_MODEL || 'gemini-3.5-flash',
     maxOutputTokens: Number(process.env.GEMINI_BRIEF_MAX_OUTPUT_TOKENS || 768)
   },
   deep: {
-    primary: process.env.GEMINI_DEEP_MODEL || modelName || 'gemini-2.5-pro',
+    primary: process.env.GEMINI_DEEP_MODEL || modelName,
     fallback: process.env.GEMINI_DEEP_FALLBACK_MODEL || 'gemini-3.5-flash',
-    secondFallback: process.env.GEMINI_FALLBACK_MODEL || 'gemini-2.5-flash',
+    secondFallback: process.env.GEMINI_SECOND_FALLBACK_MODEL || 'gemini-3.5-flash-lite',
     maxOutputTokens: Number(process.env.GEMINI_DEEP_MAX_OUTPUT_TOKENS || 2048)
   }
 };
@@ -312,6 +314,15 @@ function isRetryableAiError(error) {
     || message.includes('"code":500');
 }
 
+// Un modelo retirado o inexistente responde 404: no sirve reintentarlo,
+// pero sí hay que pasar al modelo de respaldo.
+function isModelUnavailableError(error) {
+  const message = String(error?.message || '');
+  return message.includes('"code":404')
+    || message.includes('NOT_FOUND')
+    || message.includes('was not found');
+}
+
 function normalizeAiTask(task = 'chat', depth = 'brief') {
   if (task === 'explain' || task === 'compare') {
     return depth === 'deep' ? 'deep' : 'brief';
@@ -324,8 +335,10 @@ function normalizeAiTask(task = 'chat', depth = 'brief') {
 
 function getThinkingConfig(model, profileName) {
   if (model.startsWith('gemini-3.')) {
+    // gemini-3.8-flash rechaza MINIMAL con un 400; su nivel más bajo es LOW.
+    const lowest = model.startsWith('gemini-3.8') ? 'LOW' : 'MINIMAL';
     return {
-      thinkingLevel: profileName === 'deep' ? 'LOW' : 'MINIMAL'
+      thinkingLevel: profileName === 'deep' ? 'LOW' : lowest
     };
   }
 
@@ -399,7 +412,7 @@ async function generateWithModelFallback({ profileName, contents }) {
       return { result, modelUsed: model, fallbackUsed: model !== models[0], errors };
     } catch (error) {
       errors.push({ model, error: error.message });
-      if (!isRetryableAiError(error)) break;
+      if (!isRetryableAiError(error) && !isModelUnavailableError(error)) break;
     }
   }
 
