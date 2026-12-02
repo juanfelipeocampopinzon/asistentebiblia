@@ -45,7 +45,13 @@ export async function askBibleAI(prompt: string, options: AskBibleAIOptions = {}
     })
   })
 
-  const data = await response.json()
+  // Si el backend se cae, Cloud Run puede responder con HTML en vez de JSON.
+  let data
+  try {
+    data = await response.json()
+  } catch {
+    throw new Error(`El servidor respondió de forma inesperada (código ${response.status}).`)
+  }
 
   if (!response.ok) {
     throw new Error(data?.details || data?.error || 'Error consultando la IA.')
